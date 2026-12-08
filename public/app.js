@@ -1,120 +1,25 @@
-let isRegisterMode = false;
-let token = localStorage.getItem('educrm_token') || '';
-let centerName = localStorage.getItem('educrm_center') || '';
-
 let subjects = [];
 let students = [];
-let attendance = [];
+let todayAttendance = [];
 let payments = [];
+let settings = {};
 
 document.addEventListener('DOMContentLoaded', () => {
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('attendanceDate').value = today;
     document.getElementById('reportMonth').value = today.slice(0, 7);
 
-    if (token) {
-        showApp();
-    } else {
-        showAuth();
+    if (localStorage.getItem('educrm_token')) {
+        loadAllData();
     }
 });
-
-function showAuth() {
-    document.getElementById('authOverlay').classList.remove('hidden');
-    document.getElementById('appContainer').classList.add('hidden');
-}
-
-function showApp() {
-    document.getElementById('authOverlay').classList.add('hidden');
-    document.getElementById('appContainer').classList.remove('hidden');
-    document.getElementById('centerNameDisplay').textContent = centerName || "O'quv Markazi";
-    loadAllData();
-}
-
-function toggleAuthMode(e) {
-    e.preventDefault();
-    isRegisterMode = !isRegisterMode;
-    const centerGroup = document.getElementById('centerNameGroup');
-    const centerInput = document.getElementById('authCenterName');
-
-    if (isRegisterMode) {
-        centerGroup.classList.remove('hidden');
-        centerInput.required = true;
-        document.getElementById('authTitle').textContent = "Yangi o'quv markazi ochish";
-        document.getElementById('authSubtitle').textContent = "Markazingiz uchun yangi kabinet yarating";
-        document.getElementById('authSubmitBtn').textContent = "Ro'yxatdan o'tish";
-        document.getElementById('authSwitchText').textContent = "Allaqachon ro'yxatdan o'tganmisiz?";
-        document.getElementById('authSwitchLink').textContent = "Tizimga kirish";
-    } else {
-        centerGroup.classList.add('hidden');
-        centerInput.required = false;
-        document.getElementById('authTitle').textContent = "Tizimga kirish";
-        document.getElementById('authSubtitle').textContent = "O'quv markazingiz kabinetiga kiring";
-        document.getElementById('authSubmitBtn').textContent = "Kirish";
-        document.getElementById('authSwitchText').textContent = "Yangi o'quv markazimisiz?";
-        document.getElementById('authSwitchLink').textContent = "Ro'yxatdan o'tish";
-    }
-}
-
-async function handleAuth(e) {
-    e.preventDefault();
-    const username = document.getElementById('authUsername').value.trim();
-    const password = document.getElementById('authPassword').value.trim();
-    const cName = document.getElementById('authCenterName').value.trim();
-
-    const url = isRegisterMode ? '/api/auth/register' : '/api/auth/login';
-    const body = isRegisterMode ? { centerName: cName, username, password } : { username, password };
-
-    try {
-        const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        });
-        const data = await res.json();
-
-        if (!res.ok) {
-            alert(data.error || "Xatolik yuz berdi");
-            return;
-        }
-
-        token = data.token;
-        centerName = data.centerName || cName || username;
-        localStorage.setItem('educrm_token', token);
-        localStorage.setItem('educrm_center', centerName);
-        showToast("Muvaffaqiyatli kirdingiz!");
-        showApp();
-    } catch (err) {
-        alert("Server bilan aloqa xatosi: " + err.message);
-    }
-}
-
-function logout() {
-    localStorage.removeItem('educrm_token');
-    localStorage.removeItem('educrm_center');
-    token = '';
-    showAuth();
-}
-
-async function apiFetch(url, options = {}) {
-    options.headers = {
-        ...options.headers,
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token
-    };
-    const res = await fetch(url, options);
-    if (res.status === 401) {
-        logout();
-        throw new Error("Sessiya tugadi, qayta kiring");
-    }
-    return res;
-}
 
 function showTab(tabId, btn) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     document.getElementById(tabId).classList.add('active');
     btn.classList.add('active');
+    if (tabId === 'reports-tab') renderReportsList();
 }
 
 function showToast(msg) {
@@ -126,42 +31,22 @@ function showToast(msg) {
 
 async function loadAllData() {
     try {
-        const date = document.getElementById('attendanceDate').value;
-        const month = date.slice(0, 7);
+        const res = await fetch('/api/init');
+        if (!res.ok) return;
+        const data = await res.json();
 
-        const [subRes, stRes, attRes, payRes, setRes] = await Promise.all([
-            apiFetch('/api/subjects'),
-            apiFetch('/api/students'),
-            apiFetch(`/api/attendance?date=${date}`),
-            apiFetch(`/api/payments?month=${month}`),
-            apiFetch('/api/settings')
-        ]);
-
-        subjects = await subRes.json();
-        students = await stRes.json();
-        attendance = await attRes.json();
-        payments = await payRes.json();
-        const settings = await setRes.json();
+        subjects = data.subjects || [];
+        students = data.students || [];
+        todayAttendance = data.todayAttendance || [];
+        payments = data.payments || [];
+        settings = data.settings || {};
 
         renderSubjects();
         renderStudentsTable();
         renderAttendanceTable();
-        renderReportsList();
-
-        if (settings) {
-            if (settings.smsMethod) {
-                const radio = document.querySelector(`input[name="smsMethod"][value="${settings.smsMethod}"]`);
-                if (radio) radio.checked = true;
-                toggleSmsFields();
-            }
-            document.getElementById('eskizEmail').value = settings.eskizEmail || '';
-            document.getElementById('eskizPassword').value = settings.eskizPassword || '';
-            document.getElementById('tgBotToken').value = settings.tgBotToken || '';
-            document.getElementById('tgChatId').value = settings.tgChatId || '';
-            document.getElementById('smsTemplate').value = settings.smsTemplate || "Hurmatli ota-ona, farzandingiz {ism} bugun ({sana}) {fan} darsiga kelmadi.";
-        }
-    } catch (e) {
-        console.error(e);
+        fillSettingsForm();
+    } catch (err) {
+        console.error('Yuklash xatosi:', err);
     }
 }
 
@@ -170,50 +55,76 @@ function renderSubjects() {
     const stSelect = document.getElementById('stSubject');
     const filterSelect = document.getElementById('filterSubject');
 
-    list.innerHTML = subjects.map(s => `
-        <span class="tag">${s.name} <b style="cursor:pointer" onclick="deleteSubject(${s.id})">×</b></span>
-    `).join('');
+    list.innerHTML = subjects.map(s => `<span class="tag">📚 ${s.name}</span>`).join('');
 
-    stSelect.innerHTML = subjects.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+    if (subjects.length === 0) {
+        stSelect.innerHTML = `<option value="">Avval fan qo'shing</option>`;
+    } else {
+        stSelect.innerHTML = subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    }
+
     filterSelect.innerHTML = `<option value="all">Barcha fanlar</option>` +
-        subjects.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+        subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
 }
 
 async function addSubject() {
-    const name = document.getElementById('newSubjectName').value.trim();
-    if (!name) return;
-    await apiFetch('/api/subjects', { method: 'POST', body: JSON.stringify({ name }) });
-    document.getElementById('newSubjectName').value = '';
-    showToast("Fan qo'shildi");
-    loadAllData();
-}
+    const input = document.getElementById('newSubjectName');
+    const name = input.value.trim();
+    if (!name) return showToast("Fan nomini kiriting!");
 
-async function deleteSubject(id) {
-    await apiFetch(`/api/subjects/${id}`, { method: 'DELETE' });
-    loadAllData();
+    const res = await fetch('/api/subjects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+        showToast(data.error || "Xatolik yuz berdi");
+        return;
+    }
+
+    input.value = '';
+    showToast("Fan muvaffaqiyatli qo'shildi!");
+    await loadAllData();
 }
 
 async function saveStudent(e) {
     e.preventDefault();
     const id = document.getElementById('editStudentId').value;
+    const subjectId = document.getElementById('stSubject').value;
+
+    if (!subjectId) {
+        showToast("Avval fan qo'shing va tanlang!");
+        return;
+    }
+
     const payload = {
-        name: document.getElementById('stName').value,
-        subject: document.getElementById('stSubject').value,
-        days: document.getElementById('stDays').value,
-        time: document.getElementById('stTime').value,
-        phone: document.getElementById('stPhone').value,
-        parentPhone: document.getElementById('stParentPhone').value
+        full_name: document.getElementById('stName').value.trim(),
+        subject_id: Number(subjectId),
+        lesson_days: document.getElementById('stDays').value.trim(),
+        lesson_time: document.getElementById('stTime').value,
+        student_phone: document.getElementById('stPhone').value.trim(),
+        parent_phone: document.getElementById('stParentPhone').value.trim()
     };
 
-    if (id) {
-        await apiFetch(`/api/students/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-        showToast("O'quvchi yangilandi");
+    const url = id ? `/api/students/${id}` : '/api/students';
+    const method = id ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+        showToast(id ? "O'quvchi yangilandi!" : "O'quvchi qo'shildi!");
+        resetStudentForm();
+        await loadAllData();
     } else {
-        await apiFetch('/api/students', { method: 'POST', body: JSON.stringify(payload) });
-        showToast("O'quvchi qo'shildi");
+        const err = await res.json();
+        showToast(err.error || "Saqlashda xatolik");
     }
-    resetStudentForm();
-    loadAllData();
 }
 
 function resetStudentForm() {
@@ -224,39 +135,41 @@ function resetStudentForm() {
 }
 
 function editStudent(id) {
-    const st = students.find(s => s.id === id);
+    const st = students.find(s => Number(s.id) === Number(id));
     if (!st) return;
     document.getElementById('editStudentId').value = st.id;
-    document.getElementById('stName').value = st.name;
-    document.getElementById('stSubject').value = st.subject;
-    document.getElementById('stDays').value = st.days;
-    document.getElementById('stTime').value = st.time;
-    document.getElementById('stPhone').value = st.phone || '';
-    document.getElementById('stParentPhone').value = st.parentPhone;
+    document.getElementById('stName').value = st.full_name;
+    document.getElementById('stSubject').value = st.subject_id || '';
+    document.getElementById('stDays').value = st.lesson_days;
+    document.getElementById('stTime').value = st.lesson_time;
+    document.getElementById('stPhone').value = st.student_phone || '';
+    document.getElementById('stParentPhone').value = st.parent_phone;
     document.getElementById('saveStudentBtn').textContent = "O'zgarishlarni saqlash";
     document.getElementById('cancelEditBtn').classList.remove('hidden');
 }
 
 async function deleteStudent(id) {
     if (!confirm("O'quvchini o'chirmoqchimisiz?")) return;
-    await apiFetch(`/api/students/${id}`, { method: 'DELETE' });
-    showToast("O'quvchi o'chirildi");
-    loadAllData();
+    const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+        showToast("O'quvchi o'chirildi");
+        await loadAllData();
+    }
 }
 
 function renderStudentsTable() {
     const tbody = document.getElementById('studentsTableBody');
     tbody.innerHTML = students.map(st => `
         <tr>
-            <td><b>${st.name}</b></td>
-            <td>${st.subject}</td>
-            <td>${st.days}</td>
-            <td>${st.time}</td>
-            <td>${st.phone || '-'}</td>
-            <td>${st.parentPhone}</td>
+            <td><b>${st.full_name}</b></td>
+            <td>${st.subject_name || '-'}</td>
+            <td>${st.lesson_days}</td>
+            <td>${st.lesson_time}</td>
+            <td>${st.student_phone || '-'}</td>
+            <td>${st.parent_phone}</td>
             <td>
-                <button onclick="editStudent(${st.id})">✏️</button>
-                <button onclick="deleteStudent(${st.id})">🗑️</button>
+                <button type="button" onclick="editStudent(${st.id})">✏️</button>
+                <button type="button" onclick="deleteStudent(${st.id})">🗑️</button>
             </td>
         </tr>
     `).join('');
@@ -264,27 +177,29 @@ function renderStudentsTable() {
 
 function renderAttendanceTable() {
     const filter = document.getElementById('filterSubject').value;
-    const filtered = filter === 'all' ? students : students.filter(s => s.subject === filter);
-    const tbody = document.getElementById('attendanceTableBody');
+    const filtered = filter === 'all'
+        ? students
+        : students.filter(s => String(s.subject_id) === String(filter));
 
+    const tbody = document.getElementById('attendanceTableBody');
     tbody.innerHTML = filtered.map(st => {
-        const att = attendance.find(a => a.studentId === st.id);
+        const att = todayAttendance.find(a => Number(a.student_id) === Number(st.id));
         const status = att ? att.status : '';
-        const pay = payments.find(p => p.studentId === st.id);
-        const isPaid = pay && pay.paid;
+        const pay = payments.find(p => Number(p.student_id) === Number(st.id));
+        const isPaid = pay && Number(pay.paid) === 1;
 
         return `
             <tr>
-                <td><b>${st.name}</b></td>
-                <td>${st.subject}</td>
-                <td>${st.days} | ${st.time}</td>
-                <td>${st.parentPhone}</td>
+                <td><b>${st.full_name}</b></td>
+                <td>${st.subject_name || '-'}</td>
+                <td>${st.lesson_days} | ${st.lesson_time}</td>
+                <td>${st.parent_phone}</td>
                 <td>
-                    <button class="btn-present ${status === 'present' ? 'active' : ''}" onclick="markAttendance(${st.id}, 'present')">✅ Keldi</button>
-                    <button class="btn-absent ${status === 'absent' ? 'active' : ''}" onclick="markAttendance(${st.id}, 'absent')">❌ Kelmadi</button>
+                    <button type="button" class="btn-present ${status === 'keldi' ? 'active' : ''}" onclick="markAttendance(${st.id}, 'keldi')">✅ Keldi</button>
+                    <button type="button" class="btn-absent ${status === 'kelmadi' ? 'active' : ''}" onclick="markAttendance(${st.id}, 'kelmadi')">❌ Kelmadi</button>
                 </td>
                 <td>
-                    <button class="${isPaid ? 'btn-paid' : 'btn-unpaid'}" onclick="togglePayment(${st.id}, ${!isPaid})">
+                    <button type="button" class="${isPaid ? 'btn-paid' : 'btn-unpaid'}" onclick="togglePayment(${st.id}, ${!isPaid})">
                         ${isPaid ? "✅ To'langan" : "⏳ To'lanmagan"}
                     </button>
                 </td>
@@ -295,50 +210,75 @@ function renderAttendanceTable() {
 
 async function markAttendance(studentId, status) {
     const date = document.getElementById('attendanceDate').value;
-    await apiFetch('/api/attendance', {
+    const res = await fetch('/api/attendance', {
         method: 'POST',
-        body: JSON.stringify({ studentId, date, status })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: studentId, date, status })
     });
-    showToast(status === 'absent' ? "Kelmadi belgilandi (SMS yuborildi)" : "Keldi belgilandi");
-    loadAllData();
+    const data = await res.json();
+
+    if (res.ok) {
+        if (status === 'kelmadi') {
+            showToast(data.sms && data.sms.success ? "Kelmadi belgilandi va xabar yuborildi!" : "Kelmadi belgilandi!");
+        } else {
+            showToast("Keldi belgilandi!");
+        }
+        await loadAllData();
+    }
 }
 
 async function togglePayment(studentId, paid) {
     const month = document.getElementById('attendanceDate').value.slice(0, 7);
-    await apiFetch('/api/payments', {
+    const res = await fetch('/api/payments', {
         method: 'POST',
-        body: JSON.stringify({ studentId, month, paid })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: studentId, month, paid })
     });
-    showToast("To'lov holati yangilandi");
-    loadAllData();
+    if (res.ok) {
+        showToast("To'lov holati saqlandi!");
+        await loadAllData();
+    }
 }
 
 async function renderReportsList() {
     const month = document.getElementById('reportMonth').value;
-    const res = await apiFetch(`/api/attendance?month=${month}`);
-    const monthAtt = await res.json();
     const tbody = document.getElementById('reportsTableBody');
+    tbody.innerHTML = '<tr><td colspan="5">Yuklanmoqda...</td></tr>';
 
-    tbody.innerHTML = students.map(st => {
-        const stRecords = monthAtt.filter(a => a.studentId === st.id);
-        const presentCount = stRecords.filter(a => a.status === 'present').length;
-        const absentRecords = stRecords.filter(a => a.status === 'absent');
-        const absentDates = absentRecords.map(a => a.date).join(', ') || '-';
-
+    const rowsHtml = await Promise.all(students.map(async st => {
+        const res = await fetch(`/api/reports/${st.id}?month=${month}`);
+        const rep = res.ok ? await res.json() : { attendedCount: 0, missedCount: 0, missedDates: [] };
         return `
             <tr>
-                <td><b>${st.name}</b></td>
-                <td>${st.subject}</td>
-                <td>${presentCount} kun</td>
-                <td>${absentRecords.length} kun</td>
-                <td>${absentDates}</td>
+                <td><b>${st.full_name}</b></td>
+                <td>${st.subject_name || '-'}</td>
+                <td>${rep.attendedCount} kun</td>
+                <td>${rep.missedCount} kun</td>
+                <td>${(rep.missedDates || []).join(', ') || '-'}</td>
             </tr>
         `;
-    }).join('');
+    }));
+
+    tbody.innerHTML = rowsHtml.join('');
+}
+
+function fillSettingsForm() {
+    if (!settings) return;
+    const method = settings.sms_method || 'telegram';
+    const radio = document.querySelector(`input[name="smsMethod"][value="${method}"]`);
+    if (radio) radio.checked = true;
+    toggleSmsFields();
+
+    document.getElementById('eskizEmail').value = settings.eskiz_email || '';
+    document.getElementById('eskizPassword').value = settings.eskiz_password || '';
+    document.getElementById('tgBotToken').value = settings.tg_bot_token || '';
+    document.getElementById('tgChatId').value = settings.tg_chat_id || '';
+    document.getElementById('smsTemplate').value = settings.sms_template || 'Hurmatli ota-ona! Farzandingiz {ism} bugun ({sana}) {fan} darsiga kelmadi.';
 }
 
 function toggleSmsFields() {
-    const method = document.querySelector('input[name="smsMethod"]:checked').value;
+    const checked = document.querySelector('input[name="smsMethod"]:checked');
+    const method = checked ? checked.value : 'telegram';
     document.getElementById('eskizFields').classList.toggle('hidden', method !== 'eskiz');
     document.getElementById('telegramFields').classList.toggle('hidden', method !== 'telegram');
 }
@@ -346,13 +286,21 @@ function toggleSmsFields() {
 async function saveSettings(e) {
     e.preventDefault();
     const payload = {
-        smsMethod: document.querySelector('input[name="smsMethod"]:checked').value,
-        eskizEmail: document.getElementById('eskizEmail').value,
-        eskizPassword: document.getElementById('eskizPassword').value,
-        tgBotToken: document.getElementById('tgBotToken').value,
-        tgChatId: document.getElementById('tgChatId').value,
-        smsTemplate: document.getElementById('smsTemplate').value
+        sms_method: document.querySelector('input[name="smsMethod"]:checked').value,
+        eskiz_email: document.getElementById('eskizEmail').value.trim(),
+        eskiz_password: document.getElementById('eskizPassword').value.trim(),
+        tg_bot_token: document.getElementById('tgBotToken').value.trim(),
+        tg_chat_id: document.getElementById('tgChatId').value.trim(),
+        sms_template: document.getElementById('smsTemplate').value
     };
-    await apiFetch('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
-    showToast("Sozlamalar saqlandi!");
+
+    const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+        showToast("Sozlamalar saqlandi!");
+    }
 }
