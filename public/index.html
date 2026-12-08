@@ -3,171 +3,208 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>O'quv Markazi Boshqaruv Tizimi</title>
+    <title>EduCRM — O'quv Markazlari Boshqaruv Tizimi</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="sidebar">
-        <h2>🎓 EduCRM</h2>
-        <nav>
-            <button class="nav-btn active" onclick="showTab('attendance-tab', this)">📋 Kunlik Yo'qlama</button>
-            <button class="nav-btn" onclick="showTab('students-tab', this)">👨‍🎓 O'quvchilar & Fanlar</button>
-            <button class="nav-btn" onclick="showTab('reports-tab', this)">📊 Oylik Hisobotlar</button>
-            <button class="nav-btn" onclick="showTab('sms-tab', this)">📩 SMS Sozlamalari</button>
-        </nav>
-        <div class="sync-status" id="syncStatus">🟢 Jonli sinxronizatsiya faol</div>
+    <!-- KIRISH VA RO'YXATDAN O'TISH OYNASI -->
+    <div id="authOverlay" class="auth-overlay">
+        <div class="auth-card">
+            <div class="auth-logo">🎓 eduCRM</div>
+            <h2 id="authTitle">Tizimga kirish</h2>
+            <p id="authSubtitle" class="auth-subtitle">O'quv markazingiz kabinetiga kiring</p>
+
+            <form id="authForm" onsubmit="handleAuth(event)">
+                <div id="centerNameGroup" class="form-group hidden">
+                    <label>O'quv markazi nomi</label>
+                    <input type="text" id="authCenterName" placeholder="Masalan: NPUU Academy">
+                </div>
+                <div class="form-group">
+                    <label>Login</label>
+                    <input type="text" id="authUsername" placeholder="Login kiriting" required>
+                </div>
+                <div class="form-group">
+                    <label>Parol</label>
+                    <input type="password" id="authPassword" placeholder="Parol kiriting" required>
+                </div>
+                <button type="submit" id="authSubmitBtn" class="btn-primary auth-btn">Kirish</button>
+            </form>
+
+            <div class="auth-switch">
+                <span id="authSwitchText">Yangi o'quv markazimisiz?</span>
+                <a href="#" id="authSwitchLink" onclick="toggleAuthMode(event)">Ro'yxatdan o'tish</a>
+            </div>
+        </div>
     </div>
 
-    <div class="main-content">
-        <!-- 1. KUNLIK YO'QLAMA VA TO'LOV -->
-        <section id="attendance-tab" class="tab-content active">
-            <div class="header-bar">
-                <h1>Kunlik Yo'qlama va Oylik To'lov</h1>
-                <div class="filters">
-                    <input type="date" id="attendanceDate" onchange="loadAllData()">
-                    <select id="filterSubject" onchange="renderAttendanceTable()">
-                        <option value="all">Barcha fanlar</option>
-                    </select>
-                </div>
+    <!-- ASOSIY KABINET -->
+    <div id="appContainer" class="app-wrapper hidden">
+        <div class="sidebar">
+            <div>
+                <h2>🎓 EduCRM</h2>
+                <div class="center-badge" id="centerNameDisplay">O'quv Markazi</div>
+                <nav>
+                    <button class="nav-btn active" onclick="showTab('attendance-tab', this)">📋 Kunlik Yo'qlama</button>
+                    <button class="nav-btn" onclick="showTab('students-tab', this)">👨‍🎓 O'quvchilar & Fanlar</button>
+                    <button class="nav-btn" onclick="showTab('reports-tab', this)">📊 Oylik Hisobotlar</button>
+                    <button class="nav-btn" onclick="showTab('sms-tab', this)">📩 SMS Sozlamalari</button>
+                </nav>
             </div>
-
-            <div class="card">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>O'quvchi F.I.Sh</th>
-                            <th>Fan</th>
-                            <th>Dars kunlari va vaqti</th>
-                            <th>Ota-ona raqami</th>
-                            <th>Bugungi yo'qlama</th>
-                            <th>Joriy oy to'lovi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="attendanceTableBody"></tbody>
-                </table>
+            <div class="sidebar-footer">
+                <div class="sync-status" id="syncStatus">🟢 Jonli sinxronizatsiya faol</div>
+                <button class="logout-btn" onclick="logout()">🚪 Tizimdan chiqish</button>
             </div>
-        </section>
+        </div>
 
-        <!-- 2. O'QUVCHILAR VA FANLAR -->
-        <section id="students-tab" class="tab-content">
-            <h1>O'quvchilar va Fanlarni Boshqarish</h1>
-
-            <div class="grid-2">
-                <!-- Yangi fan qo'shish -->
-                <div class="card">
-                    <h3>➕ Yangi fan qo'shish</h3>
-                    <div class="form-row">
-                        <input type="text" id="newSubjectName" placeholder="Fan nomi (masalan: Ingliz tili)">
-                        <button class="btn-primary" onclick="addSubject()">Qo'shish</button>
+        <div class="main-content">
+            <!-- 1. KUNLIK YO'QLAMA VA TO'LOV -->
+            <section id="attendance-tab" class="tab-content active">
+                <div class="header-bar">
+                    <h1>Kunlik Yo'qlama va Oylik To'lov</h1>
+                    <div class="filters">
+                        <input type="date" id="attendanceDate" onchange="loadAllData()">
+                        <select id="filterSubject" onchange="renderAttendanceTable()">
+                            <option value="all">Barcha fanlar</option>
+                        </select>
                     </div>
-                    <div id="subjectsList" class="tags-container"></div>
                 </div>
 
-                <!-- Yangi o'quvchi qo'shish -->
                 <div class="card">
-                    <h3>➕ Yangi o'quvchi ro'yxatga olish</h3>
-                    <form id="studentForm" onsubmit="saveStudent(event)">
-                        <input type="hidden" id="editStudentId">
-                        <div class="form-grid">
-                            <input type="text" id="stName" placeholder="O'quvchi F.I.Sh" required>
-                            <select id="stSubject" required></select>
-                            <input type="text" id="stDays" placeholder="Dars kunlari (Du-Chor-Ju)" required>
-                            <input type="time" id="stTime" required>
-                            <input type="text" id="stPhone" placeholder="O'quvchi tel (+998...)">
-                            <input type="text" id="stParentPhone" placeholder="Ota-ona tel (+998...)" required>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>O'quvchi F.I.Sh</th>
+                                <th>Fan</th>
+                                <th>Dars kunlari va vaqti</th>
+                                <th>Ota-ona raqami</th>
+                                <th>Bugungi yo'qlama</th>
+                                <th>Joriy oy to'lovi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 2. O'QUVCHILAR VA FANLAR -->
+            <section id="students-tab" class="tab-content">
+                <h1>O'quvchilar va Fanlarni Boshqarish</h1>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>➕ Yangi fan qo'shish</h3>
+                        <div class="form-row">
+                            <input type="text" id="newSubjectName" placeholder="Fan nomi (masalan: Ingliz tili)">
+                            <button class="btn-primary" onclick="addSubject()">Qo'shish</button>
                         </div>
-                        <button type="submit" class="btn-primary" id="saveStudentBtn">O'quvchini saqlash</button>
-                        <button type="button" class="btn-secondary hidden" id="cancelEditBtn" onclick="resetStudentForm()">Bekor qilish</button>
+                        <div id="subjectsList" class="tags-container"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>➕ Yangi o'quvchi ro'yxatga olish</h3>
+                        <form id="studentForm" onsubmit="saveStudent(event)">
+                            <input type="hidden" id="editStudentId">
+                            <div class="form-grid">
+                                <input type="text" id="stName" placeholder="O'quvchi F.I.Sh" required>
+                                <select id="stSubject" required></select>
+                                <input type="text" id="stDays" placeholder="Dars kunlari (Du-Chor-Ju)" required>
+                                <input type="time" id="stTime" required>
+                                <input type="text" id="stPhone" placeholder="O'quvchi tel (+998...)">
+                                <input type="text" id="stParentPhone" placeholder="Ota-ona tel (+998...)" required>
+                            </div>
+                            <button type="submit" class="btn-primary" id="saveStudentBtn">O'quvchini saqlash</button>
+                            <button type="button" class="btn-secondary hidden" id="cancelEditBtn" onclick="resetStudentForm()">Bekor qilish</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Barcha o'quvchilar ro'yxati</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>F.I.Sh</th>
+                                <th>Fan</th>
+                                <th>Kunlar</th>
+                                <th>Dars vaqti</th>
+                                <th>O'quvchi tel</th>
+                                <th>Ota-ona tel</th>
+                                <th>Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 3. OYLIK HISOBOTLAR -->
+            <section id="reports-tab" class="tab-content">
+                <div class="header-bar">
+                    <h1>O'quvchilarning Oylik Davomat Hisoboti</h1>
+                    <input type="month" id="reportMonth" onchange="renderReportsList()">
+                </div>
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>O'quvchi</th>
+                                <th>Fan</th>
+                                <th>Kelgan kunlar</th>
+                                <th>Kelmagan kunlar soni</th>
+                                <th>Kelmagan sanalari</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportsTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. SMS SOZLAMALARI -->
+            <section id="sms-tab" class="tab-content">
+                <h1>SMS Xabarnoma Sozlamalari</h1>
+                <div class="card">
+                    <form onsubmit="saveSettings(event)">
+                        <h3>Yuborish usulini tanlang:</h3>
+                        <div class="radio-group">
+                            <label class="radio-card">
+                                <input type="radio" name="smsMethod" value="eskiz" checked onchange="toggleSmsFields()">
+                                <div>
+                                    <strong>1. Eskiz.uz orqali rasmiy SMS</strong>
+                                    <p>To'g'ridan-to'g'ri ota-ona telefon raqamiga SMS boradi</p>
+                                </div>
+                            </label>
+                            <label class="radio-card">
+                                <input type="radio" name="smsMethod" value="telegram" onchange="toggleSmsFields()">
+                                <div>
+                                    <strong>2. Telegram Bot orqali</strong>
+                                    <p>Bitta tugma orqali Telegram botga tezkor xabar yuborish</p>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div id="eskizFields" class="settings-box">
+                            <h4>Eskiz.uz ma'lumotlari</h4>
+                            <input type="email" id="eskizEmail" placeholder="Eskiz.uz Email">
+                            <input type="password" id="eskizPassword" placeholder="Eskiz.uz Parol">
+                        </div>
+
+                        <div id="telegramFields" class="settings-box hidden">
+                            <h4>Telegram Bot ma'lumotlari</h4>
+                            <input type="text" id="tgBotToken" placeholder="Bot Token (BotFather dan olingan)">
+                            <input type="text" id="tgChatId" placeholder="Admin yoki Guruh Chat ID">
+                        </div>
+
+                        <div class="settings-box">
+                            <h4>SMS shabloni</h4>
+                            <p class="hint">Kalit so'zlar: <code>{ism}</code>, <code>{sana}</code>, <code>{fan}</code></p>
+                            <textarea id="smsTemplate" rows="3"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-primary">Sozlamalarni saqlash</button>
                     </form>
                 </div>
-            </div>
-
-            <div class="card">
-                <h3>Barcha o'quvchilar ro'yxati</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>F.I.Sh</th>
-                            <th>Fan</th>
-                            <th>Kunlar</th>
-                            <th>Dars vaqti</th>
-                            <th>O'quvchi tel</th>
-                            <th>Ota-ona tel</th>
-                            <th>Amallar</th>
-                        </tr>
-                    </thead>
-                    <tbody id="studentsTableBody"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- 3. OYLIK HISOBOTLAR -->
-        <section id="reports-tab" class="tab-content">
-            <div class="header-bar">
-                <h1>O'quvchilarning Oylik Davomat Hisoboti</h1>
-                <input type="month" id="reportMonth" onchange="renderReportsList()">
-            </div>
-            <div class="card">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>O'quvchi</th>
-                            <th>Fan</th>
-                            <th>Kelgan kunlar</th>
-                            <th>Kelmagan kunlar soni</th>
-                            <th>Kelmagan sanalari</th>
-                        </tr>
-                    </thead>
-                    <tbody id="reportsTableBody"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- 4. SMS SOZLAMALARI -->
-        <section id="sms-tab" class="tab-content">
-            <h1>SMS Xabarnoma Sozlamalari</h1>
-            <div class="card">
-                <form onsubmit="saveSettings(event)">
-                    <h3>Yuborish usulini tanlang:</h3>
-                    <div class="radio-group">
-                        <label class="radio-card">
-                            <input type="radio" name="smsMethod" value="eskiz" checked onchange="toggleSmsFields()">
-                            <div>
-                                <strong>1. Eskiz.uz orqali rasmiy SMS</strong>
-                                <p>To'g'ridan-to'g'ri ota-ona telefon raqamiga SMS boradi</p>
-                            </div>
-                        </label>
-                        <label class="radio-card">
-                            <input type="radio" name="smsMethod" value="telegram" onchange="toggleSmsFields()">
-                            <div>
-                                <strong>2. Telegram Bot orqali (Admin nomeridan / Botdan)</strong>
-                                <p>Bitta tugma orqali Telegram botga tezkor xabar yuborish</p>
-                            </div>
-                        </label>
-                    </div>
-
-                    <div id="eskizFields" class="settings-box">
-                        <h4>Eskiz.uz ma'lumotlari</h4>
-                        <input type="email" id="eskizEmail" placeholder="Eskiz.uz Email">
-                        <input type="password" id="eskizPassword" placeholder="Eskiz.uz Parol">
-                    </div>
-
-                    <div id="telegramFields" class="settings-box hidden">
-                        <h4>Telegram Bot ma'lumotlari</h4>
-                        <input type="text" id="tgBotToken" placeholder="Bot Token (BotFather dan olingan)">
-                        <input type="text" id="tgChatId" placeholder="Admin yoki Guruh Chat ID">
-                    </div>
-
-                    <div class="settings-box">
-                        <h4>SMS shabloni</h4>
-                        <p class="hint">Kalit so'zlar: <code>{ism}</code>, <code>{sana}</code>, <code>{fan}</code></p>
-                        <textarea id="smsTemplate" rows="3"></textarea>
-                    </div>
-
-                    <button type="submit" class="btn-primary">Sozlamalarni saqlash</button>
-                </form>
-            </div>
-        </section>
+            </section>
+        </div>
     </div>
 
     <div id="toast" class="toast"></div>
