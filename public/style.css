@@ -6,15 +6,110 @@
 }
 
 body {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* KIRISH VA RO'YXATDAN O'TISH OYNASI */
+.auth-overlay {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
     display: flex;
-    background-color: #f3f4f6;
-    color: #1f2937;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+}
+
+.auth-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 420px;
+    padding: 36px 32px;
+    border-radius: 16px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    text-align: center;
+}
+
+.auth-logo {
+    font-size: 28px;
+    font-weight: 800;
+    color: #2563eb;
+    margin-bottom: 10px;
+}
+
+.auth-card h2 {
+    font-size: 22px;
+    margin-bottom: 6px;
+    color: #0f172a;
+}
+
+.auth-subtitle {
+    font-size: 14px;
+    color: #64748b;
+    margin-bottom: 24px;
+}
+
+.form-group {
+    text-align: left;
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #334155;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+.auth-btn {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    margin-top: 8px;
+}
+
+.auth-switch {
+    margin-top: 20px;
+    font-size: 14px;
+    color: #64748b;
+}
+
+.auth-switch a {
+    color: #2563eb;
+    font-weight: 600;
+    text-decoration: none;
+    margin-left: 4px;
+}
+
+/* ASOSIY LAYOUT */
+.app-wrapper {
+    display: flex;
     min-height: 100vh;
 }
 
 .sidebar {
     width: 260px;
-    background-color: #111827;
+    background: #1e293b;
     color: white;
     padding: 24px 16px;
     display: flex;
@@ -23,42 +118,70 @@ body {
 }
 
 .sidebar h2 {
-    margin-bottom: 30px;
-    text-align: center;
+    font-size: 22px;
+    margin-bottom: 8px;
+    padding-left: 10px;
     color: #60a5fa;
+}
+
+.center-badge {
+    background: rgba(96, 165, 250, 0.15);
+    color: #93c5fd;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 20px;
 }
 
 .nav-btn {
     width: 100%;
-    padding: 12px 16px;
-    margin-bottom: 8px;
+    text-align: left;
     background: transparent;
     border: none;
-    color: #d1d5db;
-    text-align: left;
-    font-size: 15px;
+    color: #cbd5e1;
+    padding: 12px 14px;
     border-radius: 8px;
+    font-size: 15px;
     cursor: pointer;
+    margin-bottom: 8px;
     transition: 0.2s;
 }
 
 .nav-btn:hover, .nav-btn.active {
-    background-color: #2563eb;
+    background: #2563eb;
     color: white;
 }
 
+.sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
 .sync-status {
-    font-size: 12px;
-    color: #34d399;
-    text-align: center;
+    font-size: 13px;
+    background: #0f172a;
     padding: 10px;
-    background: #1f2937;
-    border-radius: 6px;
+    border-radius: 8px;
+    text-align: center;
+    color: #4ade80;
+}
+
+.logout-btn {
+    width: 100%;
+    background: #dc2626;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
 }
 
 .main-content {
     flex: 1;
-    padding: 30px;
+    padding: 28px;
     overflow-y: auto;
 }
 
@@ -75,14 +198,22 @@ body {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.filters {
+    display: flex;
+    gap: 10px;
 }
 
 .card {
     background: white;
-    padding: 20px;
     border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
     margin-bottom: 20px;
+    overflow-x: auto;
 }
 
 .grid-2 {
@@ -91,80 +222,47 @@ body {
     gap: 20px;
 }
 
-.form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin: 15px 0;
+input, select, textarea {
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
 }
 
 .form-row {
     display: flex;
     gap: 10px;
-    margin: 15px 0;
+    margin: 12px 0;
 }
 
-input, select, textarea {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    font-size: 14px;
-}
-
-button {
-    padding: 10px 16px;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: 0.2s;
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 12px 0;
 }
 
 .btn-primary {
-    background-color: #2563eb;
+    background: #2563eb;
     color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
 }
 
 .btn-primary:hover {
-    background-color: #1d4ed8;
+    background: #1d4ed8;
 }
 
 .btn-secondary {
-    background-color: #6b7280;
+    background: #64748b;
     color: white;
-}
-
-.btn-present {
-    background-color: #e5e7eb;
-    color: #374151;
-}
-
-.btn-present.active {
-    background-color: #10b981;
-    color: white;
-}
-
-.btn-absent {
-    background-color: #e5e7eb;
-    color: #374151;
-}
-
-.btn-absent.active {
-    background-color: #ef4444;
-    color: white;
-}
-
-.btn-edit {
-    background-color: #f59e0b;
-    color: white;
-    padding: 6px 10px;
-}
-
-.btn-delete {
-    background-color: #ef4444;
-    color: white;
-    padding: 6px 10px;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
 }
 
 table {
@@ -174,14 +272,62 @@ table {
 }
 
 th, td {
-    padding: 12px;
     text-align: left;
-    border-bottom: 1px solid #e5e7eb;
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
 }
 
 th {
-    background-color: #f9fafb;
+    background: #f8fafc;
+    color: #475569;
     font-weight: 600;
+}
+
+.btn-present {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-right: 6px;
+}
+
+.btn-present.active {
+    background: #16a34a;
+    color: white;
+}
+
+.btn-absent {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.btn-absent.active {
+    background: #dc2626;
+    color: white;
+}
+
+.btn-paid {
+    background: #16a34a;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.btn-unpaid {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
 }
 
 .tags-container {
@@ -192,71 +338,64 @@ th {
 }
 
 .tag {
-    background: #dbeafe;
-    color: #1e40af;
+    background: #eff6ff;
+    color: #1d4ed8;
     padding: 6px 12px;
     border-radius: 20px;
     font-size: 13px;
-    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .radio-group {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 15px;
-    margin: 15px 0;
+    gap: 12px;
+    margin: 12px 0;
 }
 
 .radio-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 15px;
-    border: 2px solid #e5e7eb;
+    border: 1px solid #cbd5e1;
+    padding: 14px;
     border-radius: 10px;
+    display: flex;
+    gap: 10px;
     cursor: pointer;
 }
 
-.radio-card input {
-    width: auto;
-    margin-top: 4px;
-}
-
 .settings-box {
-    margin-top: 15px;
+    margin-top: 16px;
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
-.hidden {
-    display: none !important;
-}
-
-.badge-missed {
-    background: #fee2e2;
-    color: #991b1b;
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 12px;
-    margin-right: 4px;
-    display: inline-block;
-}
-
 .toast {
     position: fixed;
-    bottom: 20px;
-    right: 20px;
-    background: #111827;
+    bottom: 24px;
+    right: 24px;
+    background: #0f172a;
     color: white;
-    padding: 14px 20px;
+    padding: 12px 20px;
     border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     opacity: 0;
     transition: 0.3s;
-    pointer-events: none;
+    z-index: 10000;
 }
 
 .toast.show {
     opacity: 1;
+}
+
+@media (max-width: 768px) {
+    .app-wrapper {
+        flex-direction: column;
+    }
+    .sidebar {
+        width: 100%;
+    }
+    .grid-2, .form-grid, .radio-group {
+        grid-template-columns: 1fr;
+    }
 }
