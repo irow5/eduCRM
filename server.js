@@ -37,12 +37,9 @@ async function initDB() {
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   )`);
 
-  // Eski bazada status ustuni bo'lmasa, avtomatik qo'shish va mavjud markazlarni tasdiqlash
   try {
     await db.execute(`ALTER TABLE centers ADD COLUMN status TEXT DEFAULT 'approved'`);
-  } catch (e) {
-    // Ustun allaqachon mavjud bo'lsa e'tibor bermaymiz
-  }
+  } catch (e) {}
 
   await db.execute(`CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY,
@@ -65,8 +62,13 @@ async function initDB() {
     lesson_days TEXT NOT NULL,
     lesson_time TEXT NOT NULL,
     student_phone TEXT,
-    parent_phone TEXT NOT NULL
+    parent_phone TEXT NOT NULL,
+    start_date TEXT DEFAULT ''
   )`);
+
+  try {
+    await db.execute(`ALTER TABLE students ADD COLUMN start_date TEXT DEFAULT ''`);
+  } catch (e) {}
 
   await db.execute(`CREATE TABLE IF NOT EXISTS attendance (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -120,7 +122,6 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).json({ error: 'Bu login band, boshqa login tanlang' });
     }
 
-    // Yangi markaz 'pending' (tasdiqlash kutilmoqda) holatida yaratiladi
     const insertRes = await db.execute({
       sql: `INSERT INTO centers (center_name, username, password_hash, status) VALUES (?, ?, ?, 'pending')`,
       args: [center_name.trim(), cleanUser, hashPassword(password)]
@@ -202,7 +203,7 @@ app.get('/api/superadmin/centers', requireSuperAdmin, async (req, res) => {
 
 app.post('/api/superadmin/centers/:id/status', requireSuperAdmin, async (req, res) => {
   try {
-    const { status } = req.body; // 'approved', 'pending', 'blocked'
+    const { status } = req.body;
     await db.execute({
       sql: 'UPDATE centers SET status = ? WHERE id = ?',
       args: [status, req.params.id]
@@ -235,7 +236,6 @@ app.delete('/api/superadmin/centers/:id', requireSuperAdmin, async (req, res) =>
   }
 });
 
-// Super Admin web sahifasi (/admin)
 app.get('/admin', (req, res) => {
   res.send(`<!DOCTYPE html>
 <html lang="uz">
@@ -344,7 +344,7 @@ app.get('/admin', (req, res) => {
 </html>`);
 });
 
-// Har bir API so'rovda qaysi o'quv markazi kirganini va tasdiqlanganini tekshirish
+// Har bir API so'rovda qaysi o'quv markazi kirganini tekshirish
 async function requireAuth(req, res, next) {
   try {
     const authHeader = req.headers.authorization || '';
@@ -506,11 +506,12 @@ app.post('/api/subjects', requireAuth, async (req, res) => {
 
 app.post('/api/students', requireAuth, async (req, res) => {
   try {
-    const { full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone } = req.body;
+    const { full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone, start_date } = req.body;
+    const today = new Date().toISOString().slice(0, 10);
     const result = await db.execute({
-      sql: `INSERT INTO students (center_id, full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone)
-            VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      args: [req.centerId, full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone]
+      sql: `INSERT INTO students (center_id, full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone, start_date)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [req.centerId, full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone, start_date || today]
     });
     io.emit(`sync_data_${req.centerId}`);
     res.json({ id: Number(result.lastInsertRowid) });
@@ -521,11 +522,11 @@ app.post('/api/students', requireAuth, async (req, res) => {
 
 app.put('/api/students/:id', requireAuth, async (req, res) => {
   try {
-    const { full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone } = req.body;
+    const { full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone, start_date } = req.body;
     await db.execute({
-      sql: `UPDATE students SET full_name=?, subject_id=?, lesson_days=?, lesson_time=?, student_phone=?, parent_phone=?
+      sql: `UPDATE students SET full_name=?, subject_id=?, lesson_days=?, lesson_time=?, student_phone=?, parent_phone=?, start_date=?
             WHERE id=? AND center_id=?`,
-      args: [full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone, req.params.id, req.centerId]
+      args: [full_name, subject_id, lesson_days, lesson_time, student_phone, parent_phone, start_date || '', req.params.id, req.centerId]
     });
     io.emit(`sync_data_${req.centerId}`);
     res.json({ success: true });
