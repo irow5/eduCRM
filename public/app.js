@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('attendanceDate').value = today;
     document.getElementById('reportMonth').value = today.slice(0, 7);
+    document.getElementById('stStartDate').value = today;
 
     if (localStorage.getItem('educrm_token')) {
         loadAllData();
@@ -105,7 +106,8 @@ async function saveStudent(e) {
         lesson_days: document.getElementById('stDays').value.trim(),
         lesson_time: document.getElementById('stTime').value,
         student_phone: document.getElementById('stPhone').value.trim(),
-        parent_phone: document.getElementById('stParentPhone').value.trim()
+        parent_phone: document.getElementById('stParentPhone').value.trim(),
+        start_date: document.getElementById('stStartDate').value
     };
 
     const url = id ? `/api/students/${id}` : '/api/students';
@@ -130,6 +132,7 @@ async function saveStudent(e) {
 function resetStudentForm() {
     document.getElementById('studentForm').reset();
     document.getElementById('editStudentId').value = '';
+    document.getElementById('stStartDate').value = new Date().toISOString().split('T')[0];
     document.getElementById('saveStudentBtn').textContent = "O'quvchini saqlash";
     document.getElementById('cancelEditBtn').classList.add('hidden');
 }
@@ -144,6 +147,7 @@ function editStudent(id) {
     document.getElementById('stTime').value = st.lesson_time;
     document.getElementById('stPhone').value = st.student_phone || '';
     document.getElementById('stParentPhone').value = st.parent_phone;
+    document.getElementById('stStartDate').value = st.start_date || '';
     document.getElementById('saveStudentBtn').textContent = "O'zgarishlarni saqlash";
     document.getElementById('cancelEditBtn').classList.remove('hidden');
 }
@@ -163,6 +167,7 @@ function renderStudentsTable() {
         <tr>
             <td><b>${st.full_name}</b></td>
             <td>${st.subject_name || '-'}</td>
+            <td>${st.start_date || '-'}</td>
             <td>${st.lesson_days}</td>
             <td>${st.lesson_time}</td>
             <td>${st.student_phone || '-'}</td>
@@ -190,7 +195,10 @@ function renderAttendanceTable() {
 
         return `
             <tr>
-                <td><b>${st.full_name}</b></td>
+                <td>
+                    <b>${st.full_name}</b>
+                    ${st.start_date ? `<br><small style="color:#64748b;">Boshlagan: ${st.start_date}</small>` : ''}
+                </td>
                 <td>${st.subject_name || '-'}</td>
                 <td>${st.lesson_days} | ${st.lesson_time}</td>
                 <td>${st.parent_phone}</td>
